@@ -41,8 +41,11 @@
     #decimo { flex:1 1 0; min-height:0; display:none; align-items:flex-start; justify-content:center; }
     #decimo img { max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; box-shadow:0 4px 14px #0b56a833; background:#fff; }
     .der { flex:1; min-width:0; display:flex; flex-direction:column; background:#ffffffeb; border-radius:16px; box-shadow:0 6px 20px #281e5a2e; overflow:hidden; }
-    #cab { padding:10px 16px; font-weight:800; color:var(--azul); border-bottom:2px solid var(--claro); font-size:clamp(14px,2.1vh,20px); min-height:44px; }
+    #cab { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 16px; font-weight:800; color:var(--azul); border-bottom:2px solid var(--claro); font-size:clamp(14px,2.1vh,20px); min-height:44px; }
     #cab b { font-family:Consolas,monospace; letter-spacing:.1em; color:var(--rojo); }
+    #cab .term { margin-left:auto; white-space:nowrap; padding:3px 14px; border-radius:999px; font-size:.85em; font-weight:800; }
+    #cab .term.si { background:#dcfce7; color:#15803d; border:2px solid #16a34a; }
+    #cab .term.no { background:#fee2e2; color:var(--rojo); border:2px solid #dc2626; }
     #res { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
     .msg { height:100%; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; text-align:center; font-weight:700; font-size:clamp(14px,2.3vh,22px); padding:20px; color:var(--gris); }
     .msg small { font-size:.7em; font-weight:600; color:var(--gris); }
@@ -52,7 +55,7 @@
     .punto { border-radius:16px; background:linear-gradient(#fff,#eff6ff); border:2px solid #bfdbfe; box-shadow:0 3px 10px #0b56a81f; overflow:hidden; }
     .punto header { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--azul); color:#fff; font-weight:800; font-size:clamp(14px,2vh,20px); }
     .punto header .adm { background:#fff; color:var(--azul); border-radius:999px; padding:2px 12px; white-space:nowrap; }
-    .punto header .rec { flex:1; min-width:0; line-height:1.15; }
+    .punto header .rec { flex:1; min-width:0; line-height:1.15; text-align:right; }
     .punto .datos { padding:10px 14px; display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:clamp(13px,1.9vh,17px); line-height:1.3; overflow-wrap:anywhere; }
     .punto .linea { display:flex; gap:8px; align-items:baseline; }
     .punto .linea { align-items:center; }
@@ -99,7 +102,7 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  const S = { sorteos:null, drawId:null, q:"", res:null, cargando:false, err:"", intento:0, seq:0 };
+  const S = { term:null, sorteos:null, drawId:null, q:"", res:null, cargando:false, err:"", intento:0, seq:0 };
   const MAX_INTENTOS = 6;
 
   function configurado() { return !API_BASE.includes("PEGA-AQUI"); }
@@ -174,13 +177,39 @@
   function tecla(k) { if (S.q.length < 5) { S.q += k; S.res = null; S.err = ""; pintar(); if (S.q.length === 5) buscar(); } }
   function borrarUna() { S.q = S.q.slice(0, -1); S.res = null; S.err = ""; pintar(); }
   function borrarTodo() { S.q = ""; S.res = null; S.err = ""; pintar(); }
-  function elegir(id) { S.drawId = String(id); S.res = null; S.err = ""; pintar(); if (S.q.length === 5) buscar(); }
+  function elegir(id) { S.drawId = String(id); S.res = null; S.term = null; S.err = ""; pintar(); if (S.q.length === 5) buscar(); }
+
+  /* ---------- terminal: datos del proyecto sorteosauto (número;fracciones) ---------- */
+  const TERM_BASE = "https://raw.githubusercontent.com/cebrich/sorteosauto/main/data/";
+  const TERM = { dia:null, lista:null, csv:{} };
+  function fechaDeSorteo(drawId) {   // el contador avanza 1 por día: 13284 = 12/11/2026
+    const c = parseInt(String(drawId).slice(0, -5), 10);
+    return c ? new Date(Date.UTC(2026, 10, 12) + (c - 13284) * 86400000).toISOString().slice(0, 10) : null;
+  }
+  async function fracciones(drawId, numero) {   // devuelve nº de décimos en terminal (0 = no está) o null si no hay datos de ese sorteo
+    const hoy = new Date().toDateString();
+    if (TERM.dia !== hoy) { TERM.dia = hoy; TERM.lista = null; TERM.csv = {}; }
+    if (!TERM.lista) { const r = await pedir(TERM_BASE + "sorteos.json?d=" + encodeURIComponent(hoy)); if (!r.ok) throw new Error("HTTP " + r.status); TERM.lista = await r.json(); }
+    const num = parseInt(String(drawId).slice(-3), 10), fecha = fechaDeSorteo(drawId);
+    const d = TERM.lista.find((x) => +x.numero === num && x.fecha === fecha) || TERM.lista.find((x) => +x.numero === num && x.fecha && x.fecha.slice(0, 4) === (fecha || "").slice(0, 4));
+    if (!d || d.disponible === false) return null;
+    const f = String(d.archivo).replace(/^data\//, "");
+    if (!TERM.csv[f]) {
+      const r = await pedir(TERM_BASE + f + "?d=" + encodeURIComponent(hoy)); if (!r.ok) throw new Error("HTTP " + r.status);
+      const m = new Map();
+      (await r.text()).split(/\r?\n/).forEach((l) => { const c = l.split(/[;,\t]/); if (c.length < 2) return; const n = c[0].trim().replace(/["']/g, ""); if (/^\d{1,5}$/.test(n)) m.set(n.padStart(5, "0"), parseInt(c[1].trim().replace(/["']/g, ""), 10) || 0); });
+      if (!m.size) return null;
+      TERM.csv[f] = m;
+    }
+    return TERM.csv[f].get(numero) || 0;
+  }
 
   /* ---------- consulta ---------- */
   async function buscar() {
     if (S.q.length !== 5 || !S.drawId) return;
     const mi = ++S.seq, numero = S.q, drawId = S.drawId;
-    S.cargando = "consulta"; S.err = ""; S.res = null; pintar();
+    S.cargando = "consulta"; S.err = ""; S.res = null; S.term = null; pintar();
+    const pTerm = fracciones(drawId, numero).then((fr) => ({ fr }), () => null);   // en paralelo; si falla, simplemente no se muestra
     try {
       const r = await pedir(API_BASE + "/api/consulta", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -189,6 +218,7 @@
       const datos = await r.json();
       if (!r.ok) throw new Error(datos.detail || ("HTTP " + r.status));
       if (mi === S.seq) S.res = datos;
+      const tt = await pTerm; if (mi === S.seq) S.term = tt;
     } catch (e) { if (mi === S.seq) S.err = "No se pudo completar la consulta: " + textoError(e); }
     if (mi === S.seq) { S.cargando = false; pintar(); }
   }
@@ -227,14 +257,17 @@
     if (!S.res) { cab.textContent = ""; return; }
 
     const pts = S.res.puntos || [], total = S.res.total != null ? S.res.total : pts.length;
-    cab.innerHTML = `Número <b>${esc(S.q)}</b> · ` + (pts.length ? `disponible en ${esc(total)} ${+total === 1 ? "punto de venta" : "puntos de venta"}` : "sin puntos de venta");
+    const T = S.term, termHtml = !T ? "" : T.fr > 0
+      ? `<span class="term si">Terminal: ${esc(T.fr)} ${T.fr === 1 ? "décimo" : "décimos"}</span>`
+      : T.fr === 0 ? `<span class="term no">No disponible en terminal</span>` : "";
+    cab.innerHTML = `<span>Número <b>${esc(S.q)}</b> · ` + (pts.length ? `disponible en ${esc(total)} ${+total === 1 ? "punto de venta" : "puntos de venta"}` : "sin puntos de venta") + `</span>` + termHtml;
     if (!pts.length) return msg("No hay puntos de venta con este número en este sorteo", "mal", "Prueba con otro número o con otro sorteo");
     res.innerHTML = `<div class="rejilla">${pts.map((p) => {
       const ciudad = [p.cp, p.poblacion].filter(Boolean).join(" ") + (p.provincia ? " (" + p.provincia + ")" : "");
       const hayS = p.numSeries !== undefined && p.numSeries !== null && String(p.numSeries) !== "";
       return `<article class="punto"><header><span class="adm">Admón. ${esc(String(p.administracion || "").slice(-2))}</span><span class="rec">${p.receptor ? `<span class="rcod">${esc(codigoR(p.receptor))}</span>` : ""}</span></header>
         <div class="datos">${linea("pin", p.direccion)}${linea("city", ciudad)}${linea("tel", p.telefono)}
-        ${hayS ? `<div class="series">${ICO.tick}${esc(p.numSeries)} ${+p.numSeries === 1 ? "serie" : "series"}${p.lista_series ? ": " + esc(p.lista_series) : ""}</div>` : ""}</div></article>`;
+        ${hayS ? `<div class="series">${ICO.tick}${esc(+p.numSeries * 10)} décimos</div>` : ""}</div></article>`;
     }).join("")}</div>`;
     res.scrollTop = 0;
   }
