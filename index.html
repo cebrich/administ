@@ -61,6 +61,9 @@
     .punto .linea { align-items:center; }
     .ico { flex:0 0 20px; width:20px; height:20px; fill:none; stroke:#475569; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .punto .rcod { font-family:Consolas,monospace; font-weight:800; letter-spacing:.06em; background:#ffffff26; border:1px solid #ffffff66; border-radius:8px; padding:1px 8px; white-space:nowrap; }
+    .series.v { background:#dcfce7; color:#15803d; } .series.v .ico { stroke:#15803d; }
+    .series.n { background:#ffedd5; color:#c2410c; } .series.n .ico { stroke:#c2410c; }
+    .series.r { background:#fee2e2; color:#b91c1c; } .series.r .ico { stroke:#b91c1c; }
     .series .ico { stroke:var(--azul); vertical-align:-4px; margin-right:6px; }
     .series { display:flex; align-items:center; }
     .series { margin-top:4px; padding:6px 10px; border-radius:10px; background:var(--claro); color:var(--azul); font-weight:800; }
@@ -262,12 +265,14 @@
       : T.fr === 0 ? `<span class="term no">No disponible en terminal</span>` : "";
     cab.innerHTML = `<span>Número <b>${esc(S.q)}</b> · ` + (pts.length ? `disponible en ${esc(total)} ${+total === 1 ? "punto de venta" : "puntos de venta"}` : "sin puntos de venta") + `</span>` + termHtml;
     if (!pts.length) return msg("No hay puntos de venta con este número en este sorteo", "mal", "Prueba con otro número o con otro sorteo");
+    const cnt = pts.map((p) => +p.numSeries).filter((n) => n >= 0), mx = Math.max(...cnt), mn = Math.min(...cnt);
+    const color = (n) => mx === mn || n === mx ? "v" : n === mn ? "r" : "n";   // verde: más décimos · rojo: menos · naranja: intermedio
     res.innerHTML = `<div class="rejilla">${pts.map((p) => {
       const ciudad = [p.cp, p.poblacion].filter(Boolean).join(" ") + (p.provincia ? " (" + p.provincia + ")" : "");
       const hayS = p.numSeries !== undefined && p.numSeries !== null && String(p.numSeries) !== "";
       return `<article class="punto"><header><span class="adm">Admón. ${esc(String(p.administracion || "").slice(-2))}</span><span class="rec">${p.receptor ? `<span class="rcod">${esc(codigoR(p.receptor))}</span>` : ""}</span></header>
         <div class="datos">${linea("pin", p.direccion)}${linea("city", ciudad)}${linea("tel", p.telefono)}
-        ${hayS ? `<div class="series">${ICO.tick}${esc(+p.numSeries * 10)} décimos</div>` : ""}</div></article>`;
+        ${hayS ? `<div class="series ${color(+p.numSeries)}">${ICO.tick}${esc(+p.numSeries * 10)} décimos</div>` : ""}</div></article>`;
     }).join("")}</div>`;
     res.scrollTop = 0;
   }
