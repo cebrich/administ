@@ -282,6 +282,9 @@
   // También se puede escribir con un teclado físico
   document.addEventListener("keydown", (e) => { if (!S.sorteos) return; if (/^\d$/.test(e.key)) tecla(e.key); else if (e.key === "Backspace") borrarUna(); else if (e.key === "Escape") borrarTodo(); });
 
+  // avisa al kiosco (página padre) de que lo están usando, para que no vuelva a Botes mientras se busca
+  ['pointerdown','keydown'].forEach((ev) => document.addEventListener(ev, () => { try { parent.postMessage({ kioscoActividad: 1 }, '*'); } catch (e) {} }, true));
+
   pintar();
   cargarSorteos();
 </script>
