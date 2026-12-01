@@ -261,12 +261,12 @@
 
     const pts = S.res.puntos || [], total = S.res.total != null ? S.res.total : pts.length;
     const T = S.term, termHtml = !T ? "" : T.fr > 0
-      ? `<span class="term si">Disponible en terminal: ${esc(T.fr)} ${T.fr === 1 ? "décimo" : "décimos"}</span>`
+      ? `<span class="term si">Terminal: ${esc(T.fr)} ${T.fr === 1 ? "décimo" : "décimos"}</span>`
       : T.fr === 0 ? `<span class="term no">No disponible en terminal</span>` : "";
     cab.innerHTML = `<span>Número <b>${esc(S.q)}</b> · ` + (pts.length ? `disponible en ${esc(total)} ${+total === 1 ? "punto de venta" : "puntos de venta"}` : "sin puntos de venta") + `</span>` + termHtml;
     if (!pts.length) return msg("No hay puntos de venta con este número en este sorteo", "mal", "Prueba con otro número o con otro sorteo");
     const cnt = pts.map((p) => +p.numSeries).filter((n) => n >= 0), mx = Math.max(...cnt), mn = Math.min(...cnt);
-    const color = (n) => mx === mn || n === mx ? "v" : n === mn ? "r" : "n";   // verde: más décimos · rojo: menos · naranja: intermedio
+    const color = (n) => mx === mn || n > mx * 0.6 ? "v" : n === mn ? "r" : "n";   // verde: el máximo y todo lo que supere el 60% de él · rojo: el mínimo · naranja: intermedio
     res.innerHTML = `<div class="rejilla">${pts.map((p) => {
       const ciudad = [p.cp, p.poblacion].filter(Boolean).join(" ") + (p.provincia ? " (" + p.provincia + ")" : "");
       const hayS = p.numSeries !== undefined && p.numSeries !== null && String(p.numSeries) !== "";
