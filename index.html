@@ -184,14 +184,10 @@
   /* ---------- número sobre los bombos ----------
      Zona de los bombos dentro de la imagen del décimo, en fracciones de su ancho y alto (centro x, centro y, ancho, alto).
      Si en algún sorteo no coincide, basta con ajustar estos cuatro valores. */
-  // Zona de los bombos (centro x, centro y, ancho, alto, en fracciones de la imagen). Los décimos especiales y los de jueves/sábado tienen otra maqueta.
-  const BOMBOS_ESPECIAL = { x: 0.57, y: 0.235, w: 0.47, h: 0.16 };   // Navidad, El Niño…: fila de 5 bombos
-  const BOMBOS_NORMAL   = { x: 0.572, y: 0.185, w: 0.47, h: 0.16 }; // sorteos de jueves y sábado
+  // Zona de los bombos (centro x, centro y, ancho, alto, en fracciones de la imagen): la misma para todos los sorteos
+  const BOMBOS = { x: 0.572, y: 0.20, w: 0.47, h: 0.16 };
   const PALABRAS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
-  function zonaBombos() {
-    const s0 = (S.sorteos || []).find((x) => String(x.drawId) === S.drawId);
-    return s0 && /navidad|ni[ñn]o/i.test(s0.nombre) ? BOMBOS_ESPECIAL : BOMBOS_NORMAL;
-  }
+  function zonaBombos() { return BOMBOS; }
   function posBombos() {
     const box = $("decimo"), img = $("decimo-img"), b = $("bombos");
     if (!box || !b || box.style.display === "none" || S.q.length !== 5 || !img.naturalWidth) { if (b) b.style.display = "none"; return; }
