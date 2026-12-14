@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b56a8">
+  <title>Buscador de décimos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --azul:#0b56a8; --azul-osc:#123b67; --claro:#dbeafe; --texto:#1e293b; --gris:#64748b; --rojo:#c62828; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body { height:100%; }
+    body { margin:0; font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; color:var(--texto); overflow:hidden;
+           background: radial-gradient(1200px 700px at 85% -10%, #e5ecfb 0, transparent 60%), radial-gradient(900px 600px at -10% 110%, #e9e4f7 0, transparent 55%), #f6f8fd; }
+    button { font:inherit; border:0; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+    button:active { transform:scale(.95); }
+    .app { height:100%; display:flex; flex-direction:column; align-items:center; padding:8px 10px 10px; gap:8px; }
+    .titulo { background:var(--azul); color:#fff; font-weight:800; font-size:clamp(12px,1.8vh,16px); padding:7px 26px; border-radius:999px; box-shadow:0 3px 10px #0b56a844; text-align:center; }
+    /* espera */
+    #espera { flex:1; width:100%; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; }
+    .espera-int { max-width:720px; }
+    .reloj { display:inline-block; font-size:clamp(40px,8vh,72px); animation:giro 1.4s linear infinite; }
+    @keyframes giro { to { transform:rotate(360deg); } }
+    .espera-t { color:var(--azul); font-weight:800; font-size:clamp(18px,3.2vh,30px); }
+    .espera-s { color:var(--gris); font-weight:600; font-size:clamp(12px,1.9vh,17px); margin-top:6px; }
+    .error .espera-t { color:var(--rojo); }
+    .reint { margin-top:16px; padding:12px 34px; border-radius:999px; background:var(--azul); color:#fff; font-weight:800; font-size:clamp(14px,2vh,19px); }
+    /* contenido */
+    #contenido { flex:1; min-height:0; width:100%; max-width:1400px; display:none; flex-direction:column; gap:8px; }
+    #sorteos { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+    .chip { border-radius:999px; padding:8px 18px; font-weight:800; font-size:clamp(12px,1.8vh,16px); background:#fff; color:var(--azul); border:2px solid var(--azul); }
+    .chip.on { background:var(--azul); color:#fff; }
+    .cuerpo { flex:1; min-height:0; display:flex; gap:16px; }
+    .izq { flex:0 0 clamp(250px,26vw,400px); display:flex; flex-direction:column; gap:10px; }
+    #num { height:clamp(64px,10vh,96px); border-radius:16px; background:#fff; border:3px solid var(--azul); display:flex; align-items:center; justify-content:center;
+           font-family:Consolas,monospace; font-weight:800; font-size:clamp(30px,5vh,48px); letter-spacing:.25em; color:var(--azul); }
+    .teclas { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .tecla { height:clamp(58px,9vh,92px); border-radius:16px; background:#fff; border:2px solid var(--azul); color:var(--azul); font-weight:800; font-size:clamp(24px,3.8vh,36px); box-shadow:0 3px 8px #0b56a826; }
+    .tecla.peq { font-size:clamp(14px,2vh,20px); }
+    .ayuda { text-align:center; font-size:clamp(11px,1.6vh,15px); font-weight:700; color:#475569; }
+    #decimo { flex:1 1 0; min-height:0; display:none; align-items:flex-start; justify-content:center; position:relative; }
+  /* número buscado que tapa los bombos del décimo */
+  #bombos { position:absolute; display:none; align-items:center; justify-content:center; border-radius:14px; background:linear-gradient(180deg,#14407a,#0b2a55); border:3px solid #f2c94c; box-shadow:0 4px 14px #0008, inset 0 0 14px #0b56a8aa; color:#fff; font-family:Consolas,monospace; font-weight:800; letter-spacing:.14em; text-indent:.14em; white-space:nowrap; pointer-events:none; text-shadow:0 2px 4px #000a; }
+    #decimo img { max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; box-shadow:0 4px 14px #0b56a833; background:#fff; }
+    .der { flex:1; min-width:0; display:flex; flex-direction:column; background:#ffffffeb; border-radius:16px; box-shadow:0 6px 20px #281e5a2e; overflow:hidden; }
+    #cab { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 16px; font-weight:800; color:var(--azul); border-bottom:2px solid var(--claro); font-size:clamp(14px,2.1vh,20px); min-height:44px; }
+    #cab b { font-family:Consolas,monospace; letter-spacing:.1em; color:var(--rojo); }
+    #cab .term { margin-left:auto; white-space:nowrap; padding:3px 14px; border-radius:999px; font-size:.85em; font-weight:800; }
+    #cab .term.si { background:#dcfce7; color:#15803d; border:2px solid #16a34a; }
+    #cab .term.no { background:#fee2e2; color:var(--rojo); border:2px solid #dc2626; }
+    #res { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+    .msg { height:100%; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; text-align:center; font-weight:700; font-size:clamp(14px,2.3vh,22px); padding:20px; color:var(--gris); }
+    .msg small { font-size:.7em; font-weight:600; color:var(--gris); }
+    .msg.mal { color:var(--rojo); }
+    .msg.bien { color:var(--azul); }
+    .rejilla { display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(260px,28vw,420px),1fr)); gap:12px; }
+    .punto { border-radius:16px; background:linear-gradient(#fff,#eff6ff); border:2px solid #bfdbfe; box-shadow:0 3px 10px #0b56a81f; overflow:hidden; }
+    .punto header { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--azul); color:#fff; font-weight:800; font-size:clamp(14px,2vh,20px); }
+    .punto header .adm { background:#fff; color:var(--azul); border-radius:999px; padding:2px 12px; white-space:nowrap; }
+    .punto header .rec { flex:1; min-width:0; line-height:1.15; text-align:right; }
+    .punto .datos { padding:10px 14px; display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:clamp(13px,1.9vh,17px); line-height:1.3; overflow-wrap:anywhere; }
+    .punto .linea { display:flex; gap:8px; align-items:baseline; }
+    .punto .linea { align-items:center; }
+    .ico { flex:0 0 20px; width:20px; height:20px; fill:none; stroke:#475569; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .punto .rcod { font-family:Consolas,monospace; font-weight:800; letter-spacing:.06em; background:#ffffff26; border:1px solid #ffffff66; border-radius:8px; padding:1px 8px; white-space:nowrap; }
+    .series.v { background:#dcfce7; color:#15803d; } .series.v .ico { stroke:#15803d; }
+    .series.n { background:#ffedd5; color:#c2410c; } .series.n .ico { stroke:#c2410c; }
+    .series.r { background:#fee2e2; color:#b91c1c; } .series.r .ico { stroke:#b91c1c; }
+    .series .ico { stroke:var(--azul); vertical-align:-4px; margin-right:6px; }
+    .series { display:flex; align-items:center; }
+    .series { margin-top:4px; padding:6px 10px; border-radius:10px; background:var(--claro); color:var(--azul); font-weight:800; }
+    /* móvil / pantalla estrecha: teclado arriba, resultados debajo */
+    @media (max-width:760px) {
+      body { overflow:auto; } .app { height:auto; min-height:100%; }
+      .cuerpo { flex-direction:column; } .izq { flex:none; } .der { min-height:300px; } #res { max-height:none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="titulo">Buscador de Décimos · ¿Dónde está mi número?</div>
+
+  <!-- Hasta que no llegan los sorteos solo se ve esta pantalla de espera -->
+  <div id="espera"></div>
+
+  <div id="contenido">
+    <div id="sorteos"></div>
+    <div class="cuerpo">
+      <div class="izq">
+        <div id="num"></div>
+        <div class="teclas" id="teclas"></div>
+        <div class="ayuda">Escribe las 5 cifras del número (con ceros iniciales)</div>
+        <div id="decimo"><img id="decimo-img" alt="Décimo del sorteo"><div id="bombos"></div></div>
+      </div>
+      <div class="der">
+        <div id="cab"></div>
+        <div id="res"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // IMPORTANTE: sustituir esta dirección por la URL HTTPS que muestre Cloudflare
+  // cuando el túnel esté arrancado. No añadir una barra al final.
+  const API_BASE = "https://api.tulela.online";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const S = { term:null, sorteos:null, drawId:null, q:"", res:null, cargando:false, err:"", intento:0, seq:0 };
+  const MAX_INTENTOS = 6;
+
+  function configurado() { return !API_BASE.includes("PEGA-AQUI"); }
+
+  async function pedir(url, opciones) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    try { return await fetch(url, { ...opciones, signal: ctl.signal }); } finally { clearTimeout(t); }
+  }
+  function textoError(e) {
+    if (e.name === "AbortError") return "el servidor tardó demasiado en responder";
+    if (e.message === "Failed to fetch") return "el servidor no responde";
+    return e.message;
+  }
+
+  // Sorteo preseleccionado: del 23 de dic. al 7 de ene. El Niño; el resto del año Navidad (si está en la lista); si no, el primero
+  function sorteoPredeterminado(lista) {
+    const h = new Date(), md = (h.getMonth() + 1) * 100 + h.getDate();
+    const nino = md >= 1223 || md <= 107;
+    const buscado = lista.find((x) => (nino ? /ni[ñn]o/i : /navidad/i).test(x.nombre));
+    return String((buscado || lista[0]).drawId);
+  }
+
+  /* ---------- carga de sorteos: primero los datos, luego todo el contenido ---------- */
+  async function cargarSorteos() {
+    if (S.cargando) return;
+    S.cargando = true; S.err = "";
+    if (!configurado()) { S.err = "falta configurar la dirección del servidor Cloudflare"; S.cargando = false; return pintar(); }
+    for (let n = 1; n <= MAX_INTENTOS && !S.sorteos; n++) {
+      S.intento = n; pintar();
+      try {
+        const r = await pedir(API_BASE + "/api/sorteos");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const todos = (await r.json()).sorteos || [];
+        const extra = (x) => /navidad|ni[ñn]o/i.test(x.nombre);
+        const lista = todos.filter((x, i) => i < 4 || extra(x));   // 4 primeros + Navidad y El Niño si están
+        if (!lista.length) throw new Error("SELAE no devolvió sorteos");
+        S.sorteos = lista; S.drawId = sorteoPredeterminado(lista); S.err = "";
+      } catch (e) {
+        S.err = textoError(e);
+        if (n < MAX_INTENTOS) await new Promise((ok) => setTimeout(ok, 4000));
+      }
+    }
+    S.cargando = false; pintar();
+  }
+
+  /* ---------- imagen del décimo del sorteo elegido ----------
+     https://www.loteriasyapuestas.es/f/loterias/imagenes/estaticos/capillas/s<nº sorteo>_<año>_pc.jpg
+     drawId = <contador><09><nº de sorteo de 3 cifras>  (p. ej. 13324 09 102). El nº son las 3 últimas cifras (…102 -> s102).
+     El contador avanza 1 por día: contador 13284 = 12/11/2026 (mismo cálculo que update_draws.py). De ahí sale la fecha del sorteo y su AÑO,
+     que es necesario porque cada año repite números (El Niño de 2027 es s1_2027; s1_2026 es el del año anterior). */
+  const IMG_DECIMO = "https://www.loteriasyapuestas.es/f/loterias/imagenes/estaticos/capillas/";
+  const imgOk = {};   // drawId -> url que funcionó
+  function pintarDecimo() {
+    const box = $("decimo"), img = $("decimo-img");
+    if (!S.drawId) { box.style.display = "none"; return; }
+    if (img.dataset.draw === S.drawId) return;   // ya está mostrada
+    img.dataset.draw = S.drawId;
+    const num = parseInt(String(S.drawId).slice(-3), 10);
+    if (!num) { box.style.display = "none"; return; }
+    const contador = parseInt(String(S.drawId).slice(0, -5), 10);
+    if (!contador) { box.style.display = "none"; return; }
+    const anio = new Date(Date.UTC(2026, 10, 12) + (contador - 13284) * 86400000).getUTCFullYear();
+    const urls = [`${IMG_DECIMO}s${num}_${anio}_pc.jpg`];
+    const id = S.drawId; let i = 0;
+    box.style.display = "none";
+    img.onload = () => { if (img.dataset.draw === id) { imgOk[id] = img.src; box.style.display = "flex"; posBombos(); } };
+    img.onerror = () => { if (img.dataset.draw !== id) return; if (++i < urls.length) img.src = urls[i]; else box.style.display = "none"; };
+    img.src = urls[0];
+  }
+
+  /* ---------- número sobre los bombos ----------
+     Zona de los bombos dentro de la imagen del décimo, en fracciones de su ancho y alto (centro x, centro y, ancho, alto).
+     Si en algún sorteo no coincide, basta con ajustar estos cuatro valores. */
+  const BOMBOS = { x: 0.5, y: 0.42, w: 0.7, h: 0.2 };
+  function posBombos() {
+    const box = $("decimo"), img = $("decimo-img"), b = $("bombos");
+    if (!box || !b || box.style.display === "none" || S.q.length !== 5 || !img.naturalWidth) { if (b) b.style.display = "none"; return; }
+    const cr = box.getBoundingClientRect(), ir = img.getBoundingClientRect();
+    const w = ir.width * BOMBOS.w, h = ir.height * BOMBOS.h;
+    b.textContent = S.q;
+    b.style.display = "flex";
+    b.style.width = w + "px"; b.style.height = h + "px";
+    b.style.left = (ir.left - cr.left + ir.width * BOMBOS.x - w / 2) + "px";
+    b.style.top = (ir.top - cr.top + ir.height * BOMBOS.y - h / 2) + "px";
+    b.style.fontSize = Math.max(14, Math.min(h * 0.62, w / 5 / 0.8)) + "px";
+  }
+  window.addEventListener("resize", posBombos);
+
+  /* ---------- teclado ---------- */
+  function tecla(k) { if (S.q.length < 5) { S.q += k; S.res = null; S.err = ""; pintar(); if (S.q.length === 5) buscar(); } }
+  function borrarUna() { S.q = S.q.slice(0, -1); S.res = null; S.err = ""; pintar(); }
+  function borrarTodo() { S.q = ""; S.res = null; S.err = ""; pintar(); }
+  function elegir(id) { S.drawId = String(id); S.res = null; S.term = null; S.err = ""; pintar(); if (S.q.length === 5) buscar(); }
+
+  /* ---------- terminal: datos del proyecto sorteosauto (número;fracciones) ---------- */
+  const TERM_BASE = "https://raw.githubusercontent.com/cebrich/sorteosauto/main/data/";
+  const TERM = { dia:null, lista:null, csv:{} };
+  function fechaDeSorteo(drawId) {   // el contador avanza 1 por día: 13284 = 12/11/2026
+    const c = parseInt(String(drawId).slice(0, -5), 10);
+    return c ? new Date(Date.UTC(2026, 10, 12) + (c - 13284) * 86400000).toISOString().slice(0, 10) : null;
+  }
+  async function fracciones(drawId, numero) {   // devuelve nº de décimos en terminal (0 = no está) o null si no hay datos de ese sorteo
+    const hoy = new Date().toDateString();
+    if (TERM.dia !== hoy) { TERM.dia = hoy; TERM.lista = null; TERM.csv = {}; }
+    if (!TERM.lista) { const r = await pedir(TERM_BASE + "sorteos.json?d=" + encodeURIComponent(hoy)); if (!r.ok) throw new Error("HTTP " + r.status); TERM.lista = await r.json(); }
+    const num = parseInt(String(drawId).slice(-3), 10), fecha = fechaDeSorteo(drawId);
+    const d = TERM.lista.find((x) => +x.numero === num && x.fecha === fecha) || TERM.lista.find((x) => +x.numero === num && x.fecha && x.fecha.slice(0, 4) === (fecha || "").slice(0, 4));
+    if (!d || d.disponible === false) return null;
+    const f = String(d.archivo).replace(/^data\//, "");
+    if (!TERM.csv[f]) {
+      const r = await pedir(TERM_BASE + f + "?d=" + encodeURIComponent(hoy)); if (!r.ok) throw new Error("HTTP " + r.status);
+      const m = new Map();
+      (await r.text()).split(/\r?\n/).forEach((l) => { const c = l.split(/[;,\t]/); if (c.length < 2) return; const n = c[0].trim().replace(/["']/g, ""); if (/^\d{1,5}$/.test(n)) m.set(n.padStart(5, "0"), parseInt(c[1].trim().replace(/["']/g, ""), 10) || 0); });
+      if (!m.size) return null;
+      TERM.csv[f] = m;
+    }
+    return TERM.csv[f].get(numero) || 0;
+  }
+
+  /* ---------- consulta ---------- */
+  async function buscar() {
+    if (S.q.length !== 5 || !S.drawId) return;
+    const mi = ++S.seq, numero = S.q, drawId = S.drawId;
+    S.cargando = "consulta"; S.err = ""; S.res = null; S.term = null; pintar();
+    const pTerm = fracciones(drawId, numero).then((fr) => ({ fr }), () => null);   // en paralelo; si falla, simplemente no se muestra
+    try {
+      const r = await pedir(API_BASE + "/api/consulta", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ drawId, numero })
+      });
+      const datos = await r.json();
+      if (!r.ok) throw new Error(datos.detail || ("HTTP " + r.status));
+      if (mi === S.seq) S.res = datos;
+      const tt = await pTerm; if (mi === S.seq) S.term = tt;
+    } catch (e) { if (mi === S.seq) S.err = "No se pudo completar la consulta: " + textoError(e); }
+    if (mi === S.seq) { S.cargando = false; pintar(); }
+  }
+
+  /* ---------- pintado ---------- */
+  const ICO = {
+    pin:   '<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    city:  '<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V9l6-3v15M10 21V4l10 4v13M2 21h20M7 12h0M7 16h0M14 11h2M14 15h2"/></svg>',
+    tel:   '<svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+    tick:  '<svg class="ico" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>'
+  };
+  function linea(ico, v) { return v !== undefined && v !== null && String(v) !== "" ? `<div class="linea">${ICO[ico]}<span>${esc(v)}</span></div>` : ""; }
+  // Código de receptor: "R" pegado a 5 cifras (si trae 4, se completa con un 0 por delante)
+  function codigoR(v) { const t = String(v == null ? "" : v).trim(); return /^\d{1,5}$/.test(t) ? "R" + t.padStart(5, "0") : t; }
+
+  function pintar() {
+    const listo = !!S.sorteos;
+    $("contenido").style.display = listo ? "flex" : "none";
+    $("espera").style.display = listo ? "none" : "flex";
+    if (!listo) {
+      $("espera").innerHTML = S.cargando
+        ? `<div class="espera-int"><div class="reloj">⏳</div><div class="espera-t">Cargando sorteos…</div><div class="espera-s">Intento ${S.intento || 1} de ${MAX_INTENTOS}${S.err ? " · " + esc(S.err) : ""}</div></div>`
+        : `<div class="espera-int error"><div class="espera-t">No se pudo conectar con el servidor</div><div class="espera-s">${esc(S.err || "Sin conexión")}</div><button class="reint" onclick="cargarSorteos()">Reintentar</button></div>`;
+      return;
+    }
+    $("sorteos").innerHTML = S.sorteos.map((s) =>
+      `<button class="chip${String(s.drawId) === S.drawId ? " on" : ""}" onclick="elegir('${esc(s.drawId)}')">${esc(String(s.nombre).replace(/^Sorteo\s+(Extraordinario\s+)?(del?\s+)?/i, ""))}</button>`).join("");
+    $("num").textContent = S.q.padEnd(5, "·");
+    pintarDecimo();
+    posBombos();
+
+    const cab = $("cab"), res = $("res");
+    const msg = (t, clase = "", sub = "") => { res.innerHTML = `<div class="msg ${clase}">${t}${sub ? `<small>${sub}</small>` : ""}</div>`; };
+    if (S.cargando === "consulta") { cab.textContent = "Número " + S.q; return msg("Consultando puntos de venta…", "bien"); }
+    if (S.err) { cab.textContent = S.q ? "Número " + S.q : ""; return msg(esc(S.err), "mal", "Cambia de sorteo o vuelve a escribir el número para reintentar"); }
+    if (S.q.length < 5) { cab.textContent = ""; return msg("Escribe un número de 5 cifras", "", "Te diremos en qué administraciones está disponible"); }
+    if (!S.res) { cab.textContent = ""; return; }
+
+    const pts = S.res.puntos || [], total = S.res.total != null ? S.res.total : pts.length;
+    const T = S.term, termHtml = !T ? "" : T.fr > 0
+      ? `<span class="term si">Terminal: ${esc(T.fr)} ${T.fr === 1 ? "décimo" : "décimos"}</span>`
+      : T.fr === 0 ? `<span class="term no">No disponible en terminal</span>` : "";
+    cab.innerHTML = `<span>Número <b>${esc(S.q)}</b> · ` + (pts.length ? `disponible en ${esc(total)} ${+total === 1 ? "punto de venta" : "puntos de venta"}` : "sin puntos de venta") + `</span>` + termHtml;
+    if (!pts.length) return msg("No hay puntos de venta con este número en este sorteo", "mal", "Prueba con otro número o con otro sorteo");
+    const cnt = pts.map((p) => +p.numSeries).filter((n) => n >= 0), mx = Math.max(...cnt), mn = Math.min(...cnt);
+    const color = (n) => mx === mn || n > mx * 0.6 ? "v" : n === mn ? "r" : "n";   // verde: el máximo y todo lo que supere el 60% de él · rojo: el mínimo · naranja: intermedio
+    res.innerHTML = `<div class="rejilla">${pts.map((p) => {
+      const ciudad = [p.cp, p.poblacion].filter(Boolean).join(" ") + (p.provincia ? " (" + p.provincia + ")" : "");
+      const hayS = p.numSeries !== undefined && p.numSeries !== null && String(p.numSeries) !== "";
+      return `<article class="punto"><header><span class="adm">Admón. ${esc(String(p.administracion || "").slice(-2))}</span><span class="rec">${p.receptor ? `<span class="rcod">${esc(codigoR(p.receptor))}</span>` : ""}</span></header>
+        <div class="datos">${linea("pin", p.direccion)}${linea("city", ciudad)}${linea("tel", p.telefono)}
+        ${hayS ? `<div class="series ${color(+p.numSeries)}">${ICO.tick}${esc(+p.numSeries * 10)} décimos</div>` : ""}</div></article>`;
+    }).join("")}</div>`;
+    res.scrollTop = 0;
+  }
+
+  $("teclas").innerHTML = ["1","2","3","4","5","6","7","8","9"].map((k) => `<button class="tecla" onclick="tecla('${k}')">${k}</button>`).join("")
+    + `<button class="tecla peq" onclick="borrarTodo()">Borrar</button><button class="tecla" onclick="tecla('0')">0</button><button class="tecla" onclick="borrarUna()" aria-label="Borrar una cifra">⌫</button>`;
+  // También se puede escribir con un teclado físico
+  document.addEventListener("keydown", (e) => { if (!S.sorteos) return; if (/^\d$/.test(e.key)) tecla(e.key); else if (e.key === "Backspace") borrarUna(); else if (e.key === "Escape") borrarTodo(); });
+
+  // avisa al kiosco (página padre) de que lo están usando, para que no vuelva a Botes mientras se busca
+  ['pointerdown','keydown'].forEach((ev) => document.addEventListener(ev, () => { try { parent.postMessage({ kioscoActividad: 1 }, '*'); } catch (e) {} }, true));
+
+  pintar();
+  cargarSorteos();
+</script>
+</body>
+</html>
