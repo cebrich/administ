@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b56a8">
   <title>Buscador de décimos</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto+Slab:wght@800;900&display=swap" rel="stylesheet">
   <style>
     :root { color-scheme: light; --azul:#0b56a8; --azul-osc:#123b67; --claro:#dbeafe; --texto:#1e293b; --gris:#64748b; --rojo:#c62828; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -40,7 +40,10 @@
     .ayuda { text-align:center; font-size:clamp(11px,1.6vh,15px); font-weight:700; color:#475569; }
     #decimo { flex:1 1 0; min-height:0; display:none; align-items:flex-start; justify-content:center; position:relative; }
   /* número buscado que tapa los bombos del décimo */
-  #bombos { position:absolute; display:none; align-items:center; justify-content:center; background:#fff; color:#0b2a55; font-family:Consolas,monospace; font-weight:800; letter-spacing:.14em; text-indent:.14em; white-space:nowrap; pointer-events:none; }
+  #bombos { position:absolute; display:none; align-items:stretch; justify-content:center; background:#fff; color:#111; pointer-events:none; font-family:'Roboto Slab','Rockwell Extra Bold','Rockwell','Georgia',serif; }
+  #bombos .bd { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; }
+  #bombos .bd i { font-style:normal; font-weight:900; line-height:.95; transform:scaleX(.88); }
+  #bombos .bd u { text-decoration:none; font-weight:700; text-transform:uppercase; letter-spacing:.02em; line-height:1; margin-top:.15em; white-space:nowrap; }
     #decimo img { max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; box-shadow:0 4px 14px #0b56a833; background:#fff; }
     .der { flex:1; min-width:0; display:flex; flex-direction:column; background:#ffffffeb; border-radius:16px; box-shadow:0 6px 20px #281e5a2e; overflow:hidden; }
     #cab { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 16px; font-weight:800; color:var(--azul); border-bottom:2px solid var(--claro); font-size:clamp(14px,2.1vh,20px); min-height:44px; }
@@ -181,18 +184,24 @@
   /* ---------- número sobre los bombos ----------
      Zona de los bombos dentro de la imagen del décimo, en fracciones de su ancho y alto (centro x, centro y, ancho, alto).
      Si en algún sorteo no coincide, basta con ajustar estos cuatro valores. */
-  const BOMBOS = { x: 0.57, y: 0.235, w: 0.47, h: 0.16 };   // ajustado al décimo de Navidad: fila de 5 bombos
+  // Zona de los bombos (centro x, centro y, ancho, alto, en fracciones de la imagen). Los décimos especiales y los de jueves/sábado tienen otra maqueta.
+  const BOMBOS_ESPECIAL = { x: 0.57, y: 0.235, w: 0.47, h: 0.16 };   // Navidad, El Niño…: fila de 5 bombos
+  const BOMBOS_NORMAL   = { x: 0.572, y: 0.185, w: 0.47, h: 0.16 }; // sorteos de jueves y sábado
+  const PALABRAS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
+  function zonaBombos() {
+    const s0 = (S.sorteos || []).find((x) => String(x.drawId) === S.drawId);
+    return s0 && /navidad|ni[ñn]o/i.test(s0.nombre) ? BOMBOS_ESPECIAL : BOMBOS_NORMAL;
+  }
   function posBombos() {
     const box = $("decimo"), img = $("decimo-img"), b = $("bombos");
     if (!box || !b || box.style.display === "none" || S.q.length !== 5 || !img.naturalWidth) { if (b) b.style.display = "none"; return; }
     const cr = box.getBoundingClientRect(), ir = img.getBoundingClientRect();
-    const w = ir.width * BOMBOS.w, h = ir.height * BOMBOS.h;
-    b.textContent = S.q;
+    const Z = zonaBombos(), w = ir.width * Z.w, h = ir.height * Z.h;
+    b.innerHTML = S.q.split("").map((d) => `<span class="bd"><i style="font-size:${(h * 0.66).toFixed(1)}px">${d}</i><u style="font-size:${Math.max(6, h * 0.15).toFixed(1)}px">${PALABRAS[+d]}</u></span>`).join("");
     b.style.display = "flex";
     b.style.width = w + "px"; b.style.height = h + "px";
-    b.style.left = (ir.left - cr.left + ir.width * BOMBOS.x - w / 2) + "px";
-    b.style.top = (ir.top - cr.top + ir.height * BOMBOS.y - h / 2) + "px";
-    b.style.fontSize = Math.max(12, Math.min(h * 0.85, w / 5 / 0.8)) + "px";
+    b.style.left = (ir.left - cr.left + ir.width * Z.x - w / 2) + "px";
+    b.style.top = (ir.top - cr.top + ir.height * Z.y - h / 2) + "px";
   }
   window.addEventListener("resize", posBombos);
 
@@ -280,7 +289,8 @@
     if (S.q.length < 5) { cab.textContent = ""; return msg("Escribe un número de 5 cifras", "", "Te diremos en qué administraciones está disponible"); }
     if (!S.res) { cab.textContent = ""; return; }
 
-    const pts = S.res.puntos || [], total = S.res.total != null ? S.res.total : pts.length;
+    // las administraciones con más décimos, primero (a igualdad se mantiene el orden original)
+    const pts = (S.res.puntos || []).map((p, i) => [p, i]).sort((a, b) => (+b[0].numSeries || 0) - (+a[0].numSeries || 0) || a[1] - b[1]).map((x) => x[0]), total = S.res.total != null ? S.res.total : pts.length;
     const T = S.term, termHtml = !T ? "" : T.fr > 0
       ? `<span class="term si">Terminal: ${esc(T.fr)} ${T.fr === 1 ? "décimo" : "décimos"}</span>`
       : T.fr === 0 ? `<span class="term no">No disponible en terminal</span>` : "";
