@@ -40,7 +40,7 @@
     .ayuda { text-align:center; font-size:clamp(11px,1.6vh,15px); font-weight:700; color:#475569; }
     #decimo { flex:1 1 0; min-height:0; display:none; align-items:flex-start; justify-content:center; position:relative; }
   /* número buscado que tapa los bombos del décimo */
-  #bombos { position:absolute; display:none; align-items:center; justify-content:center; border-radius:14px; background:linear-gradient(180deg,#14407a,#0b2a55); border:3px solid #f2c94c; box-shadow:0 4px 14px #0008, inset 0 0 14px #0b56a8aa; color:#fff; font-family:Consolas,monospace; font-weight:800; letter-spacing:.14em; text-indent:.14em; white-space:nowrap; pointer-events:none; text-shadow:0 2px 4px #000a; }
+  #bombos { position:absolute; display:none; align-items:center; justify-content:center; background:#fff; color:#0b2a55; font-family:Consolas,monospace; font-weight:800; letter-spacing:.14em; text-indent:.14em; white-space:nowrap; pointer-events:none; }
     #decimo img { max-width:100%; max-height:100%; object-fit:contain; border-radius:10px; box-shadow:0 4px 14px #0b56a833; background:#fff; }
     .der { flex:1; min-width:0; display:flex; flex-direction:column; background:#ffffffeb; border-radius:16px; box-shadow:0 6px 20px #281e5a2e; overflow:hidden; }
     #cab { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 16px; font-weight:800; color:var(--azul); border-bottom:2px solid var(--claro); font-size:clamp(14px,2.1vh,20px); min-height:44px; }
@@ -181,7 +181,7 @@
   /* ---------- número sobre los bombos ----------
      Zona de los bombos dentro de la imagen del décimo, en fracciones de su ancho y alto (centro x, centro y, ancho, alto).
      Si en algún sorteo no coincide, basta con ajustar estos cuatro valores. */
-  const BOMBOS = { x: 0.5, y: 0.42, w: 0.7, h: 0.2 };
+  const BOMBOS = { x: 0.57, y: 0.235, w: 0.47, h: 0.16 };   // ajustado al décimo de Navidad: fila de 5 bombos
   function posBombos() {
     const box = $("decimo"), img = $("decimo-img"), b = $("bombos");
     if (!box || !b || box.style.display === "none" || S.q.length !== 5 || !img.naturalWidth) { if (b) b.style.display = "none"; return; }
@@ -192,7 +192,7 @@
     b.style.width = w + "px"; b.style.height = h + "px";
     b.style.left = (ir.left - cr.left + ir.width * BOMBOS.x - w / 2) + "px";
     b.style.top = (ir.top - cr.top + ir.height * BOMBOS.y - h / 2) + "px";
-    b.style.fontSize = Math.max(14, Math.min(h * 0.62, w / 5 / 0.8)) + "px";
+    b.style.fontSize = Math.max(12, Math.min(h * 0.85, w / 5 / 0.8)) + "px";
   }
   window.addEventListener("resize", posBombos);
 
