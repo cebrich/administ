@@ -115,9 +115,25 @@
 
   function configurado() { return !API_BASE.includes("PEGA-AQUI"); }
 
-  async function pedir(url, opciones) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+  async function pedir(url, opciones, ms) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 45000);
     try { return await fetch(url, { ...opciones, signal: ctl.signal }); } finally { clearTimeout(t); }
+  }
+  const API_RESPALDO = "http://192.168.1.50:8001";   // servidor local de respaldo (si no se puede conectar con el principal)
+  let baseActiva = API_BASE;                          // la última que respondió: se prueba primero
+  // Llama a la API: primero la base activa y, si no hay conexión (o responde con error 5xx), la otra
+  async function api(ruta, opciones) {
+    const orden = baseActiva === API_BASE ? [API_BASE, API_RESPALDO] : [API_RESPALDO, API_BASE];
+    let fallo = null, ultima = null;
+    for (let i = 0; i < orden.length; i++) {
+      try {
+        const r = await pedir(orden[i] + ruta, opciones, i === 0 ? 15000 : 45000);
+        if (r.status >= 500) { ultima = r; continue; }
+        baseActiva = orden[i]; return r;
+      } catch (e) { fallo = e; }
+    }
+    if (ultima) return ultima;
+    throw fallo;
   }
   function textoError(e) {
     if (e.name === "AbortError") return "el servidor tardó demasiado en responder";
@@ -141,7 +157,7 @@
     for (let n = 1; n <= MAX_INTENTOS && !S.sorteos; n++) {
       S.intento = n; pintar();
       try {
-        const r = await pedir(API_BASE + "/api/sorteos");
+        const r = await api("/api/sorteos");
         if (!r.ok) throw new Error("HTTP " + r.status);
         const todos = (await r.json()).sorteos || [];
         const extra = (x) => /navidad|ni[ñn]o/i.test(x.nombre);
@@ -239,7 +255,7 @@
     S.cargando = "consulta"; S.err = ""; S.res = null; S.term = null; pintar();
     const pTerm = fracciones(drawId, numero).then((fr) => ({ fr }), () => null);   // en paralelo; si falla, simplemente no se muestra
     try {
-      const r = await pedir(API_BASE + "/api/consulta", {
+      const r = await api("/api/consulta", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ drawId, numero })
       });
